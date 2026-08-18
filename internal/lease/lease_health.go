@@ -19,5 +19,7 @@ func (m *Manager) LeaseHealth(id string) (LeaseHealth, error) {
 		return LeaseHealth{}, err
 	}
 	remaining := l.ExpiresAt - m.now()
-	return LeaseHealth{LeaseID: l.LeaseID, Resource: l.Resource, Status: l.Status, RemainingSecs: remaining, FencingToken: l.FencingToken, CanRenew: !model.IsTerminal(l.Status) && remaining >= 0}, nil
+	threshold := int64(float64(l.TTLSeconds) * RenewWindowFraction)
+	canRenew := !model.IsTerminal(l.Status) && remaining >= 0 && remaining <= threshold
+	return LeaseHealth{LeaseID: l.LeaseID, Resource: l.Resource, Status: l.Status, RemainingSecs: remaining, FencingToken: l.FencingToken, CanRenew: canRenew}, nil
 }
